@@ -6,10 +6,16 @@ All notable changes to Barn are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-28
+
 ### Changed
 
 - Release builds use Goose 2026.6. CI tests both 2026.6 and the minimum supported
   version, 2026.3, on Linux and Windows.
+
+### Fixed
+
+- Windows CI and release builds use 7-Zip to extract Goose on runners without `unzip`.
 
 ## [0.1.0] - 2026-11-01
 
