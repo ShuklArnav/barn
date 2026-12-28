@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 env:
-  GOOSE_VERSION: v2026.3
+  GOOSE_VERSION: v2026.6
 
 jobs:
   check:

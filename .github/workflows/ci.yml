@@ -9,14 +9,14 @@ on:
 permissions:
   contents: read
 
-env:
-  GOOSE_VERSION: v2026.3
-
 jobs:
   test:
+    name: Test on ${{ matrix.os }} with Goose ${{ matrix.goose }}
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-latest, windows-latest]
+        goose: [v2026.3, v2026.6]
         include:
           - os: ubuntu-latest
             platform: linux-x64
@@ -32,6 +32,8 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Install Goose
+        env:
+          GOOSE_VERSION: ${{ matrix.goose }}
         run: |
           name="goose-$GOOSE_VERSION-${{ matrix.platform }}"
           curl -fsSL -o "$RUNNER_TEMP/goose.${{ matrix.archive }}" \
