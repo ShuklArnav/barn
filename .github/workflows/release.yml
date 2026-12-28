@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 env:
-  GOOSE_VERSION: v2026.3
+  GOOSE_VERSION: v2026.6
 
 jobs:
   check:
@@ -68,7 +68,7 @@ jobs:
           curl -fsSL -o "$RUNNER_TEMP/goose.${{ matrix.archive }}" \
             "https://github.com/aardappel/goose/releases/download/$GOOSE_VERSION/$name.${{ matrix.archive }}"
           cd "$RUNNER_TEMP"
-          if [ "${{ matrix.archive }}" = zip ]; then unzip -q goose.zip; else tar xzf goose.tar.gz; fi
+          if [ "${{ matrix.archive }}" = zip ]; then 7z x -bso0 goose.zip; else tar xzf goose.tar.gz; fi
           echo "$RUNNER_TEMP/$name" >> "$GITHUB_PATH"
           echo "GOOSE_HOME=$RUNNER_TEMP/$name" >> "$GITHUB_ENV"
 

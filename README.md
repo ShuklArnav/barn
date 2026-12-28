@@ -37,7 +37,9 @@ have a `barn.json` yet.
 ## Build
 
 Each [release](https://github.com/aciru4L/barn/releases) has prebuilt executables for
-Linux, macOS and Windows. To build barn yourself, put Goose 2026.3 or later on `PATH`:
+Linux, macOS and Windows. The release workflow uses
+[Goose 2026.6](https://github.com/aardappel/goose/releases/tag/v2026.6).
+Building Barn from source requires Goose 2026.3 or later on `PATH`.
 
 ```sh
 goose build barn.goose -o bin/barn
