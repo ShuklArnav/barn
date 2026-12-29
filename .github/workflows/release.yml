@@ -12,11 +12,15 @@ env:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
+    permissions:
+      actions: read
+      contents: read
     outputs:
       version: ${{ steps.version.outputs.version }}
+      tested: ${{ steps.ci.outputs.tested }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Check version
         id: version
@@ -27,17 +31,39 @@ jobs:
               echo "::error::tag $GITHUB_REF_NAME does not match VERSION \"$built\" in barn.goose"
               exit 1
           fi
-          if ! grep -q "^## \[$version\]" CHANGELOG.md; then
+          if ! grep -q "^## \[${version//./\\.}\]" CHANGELOG.md; then
               echo "::error::CHANGELOG.md has no section for $version"
               exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
+      - name: Check CI for the tagged commit
+        id: ci
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          runs="repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs"
+          result="$(gh api "$runs?event=push&branch=main&head_sha=$GITHUB_SHA&per_page=1" \
+              --jq '.workflow_runs[0].conclusion')" || exit 0
+          if [ "$result" = success ]; then
+              echo "CI already passed on main at $GITHUB_SHA"
+              echo "tested=true" >> "$GITHUB_OUTPUT"
+          fi
+
   test:
+    needs: check
+    if: needs.check.outputs.tested != 'true'
+    permissions:
+      actions: read
+      contents: read
     uses: ./.github/workflows/ci.yml
 
   build:
     needs: [check, test]
+    if: >-
+      !cancelled() && needs.check.result == 'success' &&
+      (needs.check.outputs.tested == 'true' || needs.test.result == 'success')
+    timeout-minutes: 10
     strategy:
       matrix:
         include:
@@ -60,7 +86,7 @@ jobs:
     env:
       PACKAGE: barn-v${{ needs.check.outputs.version }}-${{ matrix.platform }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install Goose
         run: |
@@ -94,28 +120,33 @@ jobs:
               tar czf "$PACKAGE.tar.gz" "$PACKAGE"
           fi
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
-          name: ${{ env.PACKAGE }}
           path: ${{ env.PACKAGE }}.${{ matrix.archive }}
           if-no-files-found: error
+          archive: false
+          retention-days: 1
 
   publish:
     needs: [check, build]
-    runs-on: ubuntu-latest
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    runs-on: ubuntu-slim
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: dist
           merge-multiple: true
+          skip-decompress: true
 
       - name: Checksums
         working-directory: dist
-        run: sha256sum barn-* > SHA256SUMS
+        run: |
+          sha256sum "barn-$GITHUB_REF_NAME-"{linux-x64.tar.gz,macos-arm64.tar.gz,macos-x64.tar.gz,windows-x64.zip} \
+              > SHA256SUMS
 
       - name: Release notes
         run: |
