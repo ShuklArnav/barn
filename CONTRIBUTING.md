@@ -28,6 +28,15 @@ Barn follows the Unix rules of clarity, silence and repair from Eric S. Raymond'
 - Every change in behaviour comes with a scenario. `test/run.sh --update` rewrites
   the expected output; review the diff before committing it.
 
+CI runs the suite on Linux and Windows with both supported Goose versions.
+Documentation-only changes skip CI. New pushes cancel superseded runs on the
+same pull request or on `main`.
+
+The pull request run name records the merge commit GitHub tested. On a merge to
+`main`, CI reuses a passing run from this repository only if that commit's Git
+tree matches the new tree on `main`. A missing result or a different tree runs
+the full suite.
+
 ## Commits
 
 - [Conventional Commits](https://www.conventionalcommits.org): `feat:`, `fix:`,
@@ -41,9 +50,10 @@ Barn is versioned with [SemVer](https://semver.org), and changes are recorded in
 
 ## Releases
 
-A release is a tag `vX.Y.Z` on `main`. Pushing it runs `.github/workflows/release.yml`,
-which tests barn, builds it for Linux, macOS and Windows, and publishes a GitHub release
-with the archives, their `SHA256SUMS` and the version's changelog section as notes.
+A release is a tag `vX.Y.Z` on `main`. Pushing it runs `.github/workflows/release.yml`.
+The workflow runs the suite unless CI already passed on `main` for the tagged commit.
+It builds barn for Linux, macOS and Windows and publishes a GitHub release with the
+archives, their `SHA256SUMS` and the version's changelog section as notes.
 
 1. Set `VERSION` in `barn.goose` to the new version.
 2. Rename `## [Unreleased]` in `CHANGELOG.md` to `## [X.Y.Z] - YYYY-MM-DD` and open a new
@@ -58,3 +68,7 @@ with the archives, their `SHA256SUMS` and the version's changelog section as not
 The workflow stops without publishing when the tag differs from `VERSION` or the
 changelog has no section for the version. Each archive carries Goose's license as
 `LICENSE-GOOSE`, because the executable includes the Goose runtime.
+
+Temporary build artifacts expire after one day. If publishing failed and the
+artifacts have expired, rerun all jobs to rebuild them. Published release assets
+are unaffected.
