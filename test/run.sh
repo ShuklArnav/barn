@@ -92,6 +92,7 @@ scenario() {
     show numbers/barn.json numbers/numbers.goose numbers/test/main_test.goose numbers/.gitignore
     run barn hatch numbers
     run barn hatch Bad-Name
+    run barn hatch defer
     enter numbers
     commit_all
     run barn lay --release
@@ -303,6 +304,8 @@ scenario() {
     write_pkg $'"dependencies": {"example/json": "0.5.0",}'
     BARN_HOME="$fixtures" run barn inspect --flat
     write_pkg $'// a comment\n  "dependencies": {}'
+    BARN_HOME="$fixtures" run barn inspect --flat
+    printf '{"owner": "acme", "name": "defer", "version": "0.1.0"}\n' > barn.json
     BARN_HOME="$fixtures" run barn inspect --flat
     printf '{"name": "app", "version": "0.1.0"}\n' > barn.json
     BARN_HOME="$fixtures" run barn inspect --flat
